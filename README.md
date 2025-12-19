@@ -1,2 +1,156 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/HkHTIwfX)
-[![Open in Visual Studio Code](https://classroom.github.com/assets/open-in-vscode-2e0aaae1b6195c2367325f4f02e2d04e9abb55f0b24a779b69b11b9e10269abc.svg)](https://classroom.github.com/online_ide?assignment_repo_id=22089387&assignment_repo_type=AssignmentRepo)
+🏥 Clinical Workflow Automation Agent
+
+**An LLM-powered function-calling agent for healthcare appointment coordination.**
+
+Uses Mistral-7B (HuggingFace) + LangChain to understand natural language and orchestrate healthcare API calls with full audit logging.
+
+---
+
+🎯 What It Does
+
+✅ Schedules medical appointments  
+✅ Verifies insurance eligibility  
+✅ Searches patient records  
+✅ Finds available doctor slots  
+
+❌ **Does NOT** provide medical diagnosis or treatment advice
+
+---
+
+🏗️ Architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│                    USER (Clinician/Admin)                     │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+                            │ Natural Language Query
+                            ▼
+┌──────────────────────────────────────────────────────────────┐
+│                   CLINICAL AGENT CORE                         │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │  1. Safety Validator                               │      │
+│  │     - Medical keyword detection                    │      │
+│  │     - Refuse unsafe requests                       │      │
+│  └────────────────────────────────────────────────────┘      │
+│                            ↓                                  │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │  2. LLM Intent Parser (Mistral-7B)                 │      │
+│  │     - Understand user intent                       │      │
+│  │     - Extract parameters                           │      │
+│  │     - Plan function calls                          │      │
+│  └────────────────────────────────────────────────────┘      │
+│                            ↓                                  │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │  3. Function Orchestrator                          │      │
+│  │     - Execute functions sequentially               │      │
+│  │     - Manage context between calls                 │      │
+│  │     - Replace placeholders (e.g., {PATIENT_ID})    │      │
+│  └────────────────────────────────────────────────────┘      │
+│                            ↓                                  │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │  4. Fallback Handler (Optional)                    │      │
+│  │     - Rule-based pattern matching                  │      │
+│  │     - Ensures 100% uptime                          │      │
+│  └────────────────────────────────────────────────────┘      │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+                            │ Function Calls
+                            ▼
+┌──────────────────────────────────────────────────────────────┐
+│                   HEALTHCARE TOOLS LAYER                      │
+│                                                               │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
+│  │search_patient│  │check_insurance│  │find_available│       │
+│  │     ()       │  │eligibility()  │  │  _slots()    │       │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘       │
+│         │                  │                  │               │
+│  ┌──────┴──────────────────┴──────────────────┴───────┐      │
+│  │           book_appointment()                        │      │
+│  └──────────────────────────┬──────────────────────────┘      │
+│                             │                                 │
+│         ┌───────────────────▼───────────────────┐            │
+│         │  Input Validators (FHIR-compliant)    │            │
+│         └───────────────────┬───────────────────┘            │
+└─────────────────────────────┼────────────────────────────────┘
+                              │
+                              │ API Calls
+                              ▼
+┌──────────────────────────────────────────────────────────────┐
+│              MOCK HEALTHCARE API (FHIR-aligned)               │
+│                                                               │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │  Patient Database                                  │      │
+│  │  • P001: Ravi Kumar (Cardiology)                   │      │
+│  │  • P002: Priya Sharma (Orthopedics)                │      │
+│  └────────────────────────────────────────────────────┘      │
+│                                                               │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │  FHIR-Compliant Data Models (Pydantic)             │      │
+│  │  • Patient                                         │      │
+│  │  • InsuranceEligibility                            │      │
+│  │  • TimeSlot                                        │      │
+│  │  • Appointment                                     │      │
+│  └────────────────────────────────────────────────────┘      │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+                            │ Results
+                            ▼
+┌──────────────────────────────────────────────────────────────┐
+│                      AUDIT LOGGER                             │
+│              (HIPAA-ready compliance logging)                 │
+│                                                               │
+│  Logs to:  logs/audit_YYYYMMDD. log                            │
+│  • All user requests with request ID                         │
+│  • Function calls with parameters                            │
+│  • Validation results                                        │
+│  • API responses                                             │
+│  • Refusals (medical advice blocking)                        │
+│  • Errors with stack traces                                 │
+└──────────────────────────────────────────────────────────────┘
+```
+
+---
+
+⚡ Quick Start
+
+1. Install
+```bash
+git clone https://github.com/Sharieff-Suhaib/Function-Calling-LLM-Agent-for-Clinical-Workflow-Automation.git
+```
+cd into the folder and in terminal run the below command
+```bash
+pip install -r requirements.txt
+```
+
+2. Configure
+```bash
+API_KEY=hf_your_key_here
+
+Get your free API key at:  https://huggingface.co/settings/tokens
+```
+
+3. Run
+```bash
+python main.py
+```
+
+
+---
+
+💬 Example Usage
+
+```
+👤 You: Schedule a cardiology appointment for Ravi Kumar next week
+
+🤖 Agent: 
+✓ Found patient:  Ravi Kumar (ID: P001)
+✓ Insurance status:  ACTIVE
+✓ Found 5 available slots
+✓ Appointment booked successfully! 
+  Appointment ID: APT-001000
+  Provider: Dr.  Mehta (Cardiology)
+  Time: 2025-12-26 09:00:00
+```
+
+---
